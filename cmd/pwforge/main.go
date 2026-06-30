@@ -26,7 +26,9 @@ func main() {
 	flag.BoolVar(&syslog, "syslog", false, "log to syslog")
 	flag.Parse()
 
-	log.LogInit(syslog)
+	if syslog {
+		log.InitSyslog()
+	}
 
 	conf, err := config.LoadConfig(configPath)
 	if err != nil {

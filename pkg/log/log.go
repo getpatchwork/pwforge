@@ -9,22 +9,27 @@ import (
 	"log"
 	"log/syslog"
 	"os"
+
+	"golang.org/x/term"
 )
 
-var (
-	dbg  *log.Logger
-	info *log.Logger
-	warn *log.Logger
-	err  *log.Logger
+const flags = log.Lshortfile | log.Ldate | log.Ltime
 
-	Stdout io.Writer
-	Stderr io.Writer
+var (
+	dbg    = log.New(os.Stdout, "DEBUG ", flags)
+	info   = log.New(os.Stdout, "INFO ", flags)
+	notice = log.New(os.Stdout, "NOTICE ", flags)
+	warn   = log.New(os.Stderr, "WARN ", flags)
+	err    = log.New(os.Stderr, "ERROR ", flags)
+
+	Stdout io.Writer = os.Stdout
+	Stderr io.Writer = os.Stderr
 )
 
 func newSyslog(prio syslog.Priority) *log.Logger {
 	w, e := syslog.New(prio, "pwforge")
 	if e != nil {
-		log.Fatalf("error: syslog.New: %v", e)
+		log.Fatalf("syslog.New: %v", e)
 	}
 	switch prio {
 	case syslog.LOG_DEBUG:
@@ -35,21 +40,15 @@ func newSyslog(prio syslog.Priority) *log.Logger {
 	return log.New(w, "", log.Lshortfile)
 }
 
-func LogInit(toSyslog bool) {
-	if toSyslog {
-		dbg = newSyslog(syslog.LOG_DEBUG)
-		info = newSyslog(syslog.LOG_INFO)
-		warn = newSyslog(syslog.LOG_WARNING)
-		err = newSyslog(syslog.LOG_ERR)
-	} else {
-		const flags = log.Lshortfile | log.Ldate | log.Ltime
-		dbg = log.New(os.Stdout, "DEBUG ", flags)
-		info = log.New(os.Stdout, "INFO ", flags)
-		warn = log.New(os.Stdout, "WARN ", flags)
-		err = log.New(os.Stderr, "ERROR ", flags)
-		Stdout = os.Stdout
-		Stderr = os.Stderr
+func InitSyslog() {
+	if term.IsTerminal(int(os.Stderr.Fd())) {
+		return
 	}
+	dbg = newSyslog(syslog.LOG_DEBUG)
+	notice = newSyslog(syslog.LOG_NOTICE)
+	info = newSyslog(syslog.LOG_INFO)
+	warn = newSyslog(syslog.LOG_WARNING)
+	err = newSyslog(syslog.LOG_ERR)
 }
 
 func logFormat(message string, args ...any) string {
@@ -65,6 +64,10 @@ func Debugf(message string, args ...any) {
 
 func Infof(message string, args ...any) {
 	info.Output(2, logFormat(message, args...)) //nolint:errcheck // oh well
+}
+
+func Noticef(message string, args ...any) {
+	notice.Output(2, logFormat(message, args...)) //nolint:errcheck // oh well
 }
 
 func Warnf(message string, args ...any) {
