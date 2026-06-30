@@ -1,9 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 Robin Jarry
 
+PWFORGE_VERSION ?= $(shell git describe --long --abbrev=8 --dirty 2>/dev/null || echo v0.1.0)
+DATE_FMT = +%Y-%m-%d
+ifdef SOURCE_DATE_EPOCH
+DATE ?= $(shell date -u -d "@$(SOURCE_DATE_EPOCH)" "$(DATE_FMT)" 2>/dev/null || \
+		date -u -r "$(SOURCE_DATE_EPOCH)" "$(DATE_FMT)" 2>/dev/null || \
+		date -u "$(DATE_FMT)")
+else
+DATE ?= $(shell date "$(DATE_FMT)")
+endif
+
 GO ?= go
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
+GO_LDFLAGS += -X main.Version=$(PWFORGE_VERSION)
+GO_LDFLAGS += -X main.Date=$(DATE)
 
 V ?= 0
 ifeq ($V,1)
@@ -25,7 +37,7 @@ install: $(DESTDIR)$(BINDIR)/pwforge
 go_src = $(shell git ls-files '*.go') go.mod go.sum
 
 pwforge: $(go_src)
-	$(GO) build -trimpath -o $@ ./cmd/pwforge
+	$(GO) build -trimpath -ldflags "$(GO_LDFLAGS)" -o $@ ./cmd/pwforge
 
 $(DESTDIR)$(BINDIR)/pwforge: pwforge
 	install -D -m 0755 $< $@
@@ -71,7 +83,7 @@ check-commits:
 
 .PHONY: tag-release
 tag-release:
-	@cur_version=`sed -En 's/.* \|\| echo v([0-9\.]+)\>.*$$/\1/p' Makefile` && \
+	@cur_version=`sed -En 's/PWFORGE_VERSION .* \|\| echo v([0-9].*)\>\)$$/\1/p' Makefile` && \
 	next_version=`echo $$cur_version | awk -F. -v OFS=. '{$$(NF) += 1; print}'` && \
 	read -rp "next version ($$next_version)? " n && \
 	if [ -n "$$n" ]; then next_version="$$n"; fi && \

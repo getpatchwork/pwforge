@@ -6,11 +6,14 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 
+	"github.com/alecthomas/kong"
 	"github.com/getpatchwork/pwforge/pkg/config"
 	"github.com/getpatchwork/pwforge/pkg/log"
 	"github.com/getpatchwork/pwforge/pkg/server"
@@ -18,14 +21,36 @@ import (
 	_ "github.com/getpatchwork/pwforge/pkg/github"
 )
 
+var (
+	Version string
+	Date    string
+)
+
+type VersionFlag bool
+
+func (v VersionFlag) BeforeReset(app *kong.Kong, vars kong.Vars) error {
+	fmt.Printf("pwforge %s (%s %s %s %s)\n",
+		Version, runtime.Version(), runtime.GOARCH, runtime.GOOS, Date)
+	app.Exit(0)
+	return nil
+}
+
+type CLI struct {
+	config.Config
+
+	ShowVersion VersionFlag `name:"version" help:"Print pwforge version and exit."`
+}
+
 func main() {
-	var conf config.Config
+	var cli CLI
 
-	config.Parse(&conf, "Pwforge webhook bridge.")
+	config.Parse(&cli, "Pwforge webhook bridge.")
 
-	if conf.Syslog {
+	if cli.Syslog {
 		log.InitSyslog()
 	}
+
+	conf := &cli.Config
 
 	err := server.CheckGitCommands(&conf.SMTP)
 	if err != nil {
@@ -36,7 +61,7 @@ func main() {
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 
-	sock, srv, err := server.NewServer(&conf)
+	sock, srv, err := server.NewServer(conf)
 	if err != nil {
 		log.Fatalf("listen: %s", err)
 	}
