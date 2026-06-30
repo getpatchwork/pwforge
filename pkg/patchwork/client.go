@@ -34,7 +34,7 @@ func NewClient(baseURL, token string) *Client {
 }
 
 func (c *Client) apiURL(path string) string {
-	return fmt.Sprintf("%s/api/1.5/%s", c.baseURL, path)
+	return fmt.Sprintf("%s/api/1.4/%s", c.baseURL, path)
 }
 
 func (c *Client) doJSON(method, path string, body io.Reader, result interface{}) error {
