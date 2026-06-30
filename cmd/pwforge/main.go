@@ -12,11 +12,11 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/rjarry/pwforge/pkg/config"
-	"github.com/rjarry/pwforge/pkg/log"
-	"github.com/rjarry/pwforge/pkg/server"
+	"github.com/getpatchwork/pwforge/pkg/config"
+	"github.com/getpatchwork/pwforge/pkg/log"
+	"github.com/getpatchwork/pwforge/pkg/server"
 
-	_ "github.com/rjarry/pwforge/pkg/github"
+	_ "github.com/getpatchwork/pwforge/pkg/github"
 )
 
 func main() {

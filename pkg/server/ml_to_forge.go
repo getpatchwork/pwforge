@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rjarry/pwforge/pkg/log"
-	"github.com/rjarry/pwforge/pkg/models"
-	"github.com/rjarry/pwforge/pkg/patchwork"
+	"github.com/getpatchwork/pwforge/pkg/log"
+	"github.com/getpatchwork/pwforge/pkg/models"
+	"github.com/getpatchwork/pwforge/pkg/patchwork"
 )
 
 type MLToForge struct {

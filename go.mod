@@ -1,4 +1,4 @@
-module github.com/rjarry/pwforge
+module github.com/getpatchwork/pwforge
 
 go 1.26.3
 

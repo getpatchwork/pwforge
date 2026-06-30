@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rjarry/pwforge/pkg/config"
-	"github.com/rjarry/pwforge/pkg/log"
-	"github.com/rjarry/pwforge/pkg/models"
+	"github.com/getpatchwork/pwforge/pkg/config"
+	"github.com/getpatchwork/pwforge/pkg/log"
+	"github.com/getpatchwork/pwforge/pkg/models"
 )
 
 type GitMirror struct {

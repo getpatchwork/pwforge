@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/rjarry/pwforge/pkg/config"
+	"github.com/getpatchwork/pwforge/pkg/config"
 )
 
 const CommentMarker = "<!-- pwforge -->"

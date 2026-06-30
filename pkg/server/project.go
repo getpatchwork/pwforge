@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/rjarry/pwforge/pkg/config"
-	"github.com/rjarry/pwforge/pkg/log"
-	"github.com/rjarry/pwforge/pkg/models"
-	"github.com/rjarry/pwforge/pkg/patchwork"
+	"github.com/getpatchwork/pwforge/pkg/config"
+	"github.com/getpatchwork/pwforge/pkg/log"
+	"github.com/getpatchwork/pwforge/pkg/models"
+	"github.com/getpatchwork/pwforge/pkg/patchwork"
 )
 
 type projectState struct {

@@ -12,7 +12,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/rjarry/pwforge/pkg/log"
+	"github.com/getpatchwork/pwforge/pkg/log"
 )
 
 type Client struct {

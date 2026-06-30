@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/rjarry/pwforge/pkg/config"
+	"github.com/getpatchwork/pwforge/pkg/config"
 
 	"gopkg.in/ini.v1"
 )
