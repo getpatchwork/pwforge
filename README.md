@@ -16,14 +16,22 @@ email replies.
 
 ## Configuration
 
-Copy `config.example.ini` and edit it:
+Generate a default configuration file and edit it:
 
-    cp config.example.ini config.ini
-    $EDITOR config.ini
+    ./pwforge --print-config > pwforge.toml
+    $EDITOR pwforge.toml
+
+Configuration is loaded from (in order, later files override earlier):
+
+1. `/etc/pwforge.toml`
+2. `pwforge.toml` (current directory)
+3. `$PWFORGE_TOML` (if set)
+
+CLI flags take precedence over configuration files.
 
 ## Running
 
-    ./pwforge -config config.ini
+    ./pwforge
 
 The service exposes two webhook endpoints:
 
@@ -38,19 +46,21 @@ Start a full local testbed in a tmux session:
 
     make local
 
-This requires `gh` (GitHub CLI) to be authenticated and `tmux` to be installed.
-On first run it creates a private GitHub repository (default: `pwforge-testbed`
-under your account) and reuses it on subsequent runs. Data is persisted in
-`./build/` so that successive runs pick up where everything was stopped.
+This requires `gh` (GitHub CLI) to be authenticated, `tmux` to be installed,
+and [patchwork-next](https://github.com/getpatchwork/patchwork) to be checked
+out at `../patchwork-next` (or set `$PATCHWORK_NEXT_DIR`). On first run it
+creates a GitHub repository (default: `pwforge-testbed` under your account) and
+reuses it on subsequent runs. Data is persisted in `./build/` so that successive
+runs pick up where everything was stopped.
 
 The tmux session has the following windows:
 
 | Window | Content |
 |--------|---------|
 | 0:testbed | The local testbed script output |
-| 1:patchwork | patchwork running on with an sqlite database |
-| 2:postfix | postfix wired to patchwork parsemail script |
-| 3:pwforge | pwforge bridge (this project) |
+| 1:patchwork-http | patchwork HTTP/API server (localhost:8888) |
+| 2:patchwork-ingress | patchwork SMTP ingress (localhost:2525) |
+| 3:pwforge | pwforge bridge (auto-restart on rebuild) |
 | 4:webhooks | `gh webhook forward` (GitHub -> local pwforge) |
 | 5:mail | mail client (aerc, neomutt or mutt) |
 | 6:git | local clone for preparing patch series |
@@ -67,7 +77,9 @@ forwarding.
 
 Environment variables:
 
-* `PWFORGE_TESTBED_REPO` -- Name of the private GitHub repo to create/reuse
+* `PATCHWORK_NEXT_DIR` -- Path to patchwork-next checkout
+  (default `../patchwork-next`)
+* `PWFORGE_TESTBED_REPO` -- Name of the GitHub repo to create/reuse
   (default `pwforge-testbed`)
 * `PWFORGE_WEBHOOK_SECRET` -- Shared secret for GitHub webhook signature
   verification (default `testbed-webhook-secret`)
