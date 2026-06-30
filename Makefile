@@ -76,7 +76,7 @@ lint:
 		exit 1; \
 	}
 	@echo '[white-space]'
-	$Q git ls-files ':!:local' | xargs devtools/check-whitespace
+	$Q git ls-files | xargs devtools/check-whitespace
 	@echo '[codespell]'
 	$Q codespell *
 
