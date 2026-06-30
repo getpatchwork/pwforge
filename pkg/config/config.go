@@ -126,6 +126,10 @@ func Parse(cfg any, description string) *kong.Context {
 		panic(err)
 	}
 
+	if bashComplete(app) {
+		os.Exit(0)
+	}
+
 	ctx, err := app.Parse(os.Args[1:])
 	app.FatalIfErrorf(err)
 	return ctx
