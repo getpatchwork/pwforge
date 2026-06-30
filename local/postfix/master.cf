@@ -23,4 +23,3 @@ lmtp       unix       -       -       n       -       -       lmtp
 anvil      unix       -       -       n       -       1       anvil
 scache     unix       -       -       n       -       1       scache
 postlog    unix-dgram n       -       n       -       1       postlogd
-patchwork  unix       -       n       n       -       -       pipe flags=FR user=nobody argv=/opt/patchwork/parsemail.sh

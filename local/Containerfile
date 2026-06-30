@@ -1,0 +1,9 @@
+FROM alpine:latest
+
+RUN apk add -y postfix
+COPY postfix/* /etc/postfix/
+RUN postmap /etc/postfix/transport
+RUN mkdir -p /root/Maildir/INBOX/{new,cur,tmp}
+
+EXPOSE 1587
+CMD ["/usr/bin/postfix", "start-fg", "-v"]

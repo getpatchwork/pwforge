@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2026 Robin Jarry <robin@jarry.cc>
 #
-# Start a local testbed with patchwork, postfix, pwforge and a mail
-# client in a tmux session. Data is persisted in ./testdata/ so that
-# successive runs pick up where everything was stopped.
+# Start a local testbed with patchwork-next, pwforge and a mail client
+# in a tmux session. Data is persisted in ./build/ so that successive
+# runs pick up where everything was stopped.
 #
 # Usage: ./local/run.sh
 
@@ -18,6 +18,7 @@ set -euo pipefail
 
 SCRIPT_DIR=$(dirname "$0")
 ROOT_DIR=$(git rev-parse --show-toplevel)
+PATCHWORK_DIR=${PATCHWORK_NEXT_DIR:-$ROOT_DIR/../patchwork-next}
 GITHUB_REPO=${PWFORGE_TESTBED_REPO:-pwforge-testbed}
 GH_WEBHOOK_SECRET=${PWFORGE_WEBHOOK_SECRET:-testbed-webhook-secret}
 GH_UPSTREAM_OWNER=${PWFORGE_UPSTREAM_OWNER:-}
@@ -29,7 +30,6 @@ die() {
 	false
 }
 
-
 cleanup() {
 	local rc=$?
 	set +e
@@ -38,7 +38,7 @@ cleanup() {
 		read -rp 'press enter to close'
 	fi
 	# stop containers first
-	podman rm -f pwforge-patchwork pwforge-postfix 2>/dev/null
+	podman rm -f pwforge-postfix 2>/dev/null
 	# kill all pane process trees
 	local pids=$(tmux list-panes -a -F '#{pane_pid}' 2>/dev/null)
 	for pid in $pids; do
@@ -69,7 +69,7 @@ done
 
 # -- persistent data directory ------------------------------------------------
 
-mkdir -p $BUILDDIR/patchwork-db $BUILDDIR/maildir/INBOX/{new,cur,tmp}
+mkdir -p "$BUILDDIR/maildir/INBOX/"{new,cur,tmp}
 
 # -- github repo setup --------------------------------------------------------
 
@@ -142,42 +142,113 @@ esac
 
 # -- build --------------------------------------------------------------------
 
+echo "building patchwork-next..."
+if [ ! -d "$PATCHWORK_DIR" ]; then
+	PATCHWORK_DIR=$BUILDDIR/patchwork
+	git clone https://github.com/getpatchwork/patchwork-next $PATCHWORK_DIR
+fi
+make -C "$PATCHWORK_DIR" pw
+
 echo "building pwforge..."
 make -C "$ROOT_DIR" pwforge
 
-echo "building patchwork image..."
-podman build -t localhost/pwforge-patchwork "$SCRIPT_DIR"
+echo "building postfix container image..."
+podman build -t localhost/pwforge-postfix "$SCRIPT_DIR"
+
+# -- patchwork database setup -------------------------------------------------
+
+PW="$PATCHWORK_DIR/pw"
+PW_DB="$BUILDDIR/patchwork.db"
+export PWFORGE_TOML="$BUILDDIR/pwforge.toml"
+
+cat > "$BUILDDIR/patchwork.toml" <<EOF
+[database]
+url = "sqlite://$PW_DB"
+auto-sync = true
+
+[ingress]
+listen = "127.0.0.1:2525"
+
+[http]
+listen = "127.0.0.1:8888"
+base-url = "http://localhost:8888"
+
+[smtp]
+host = "localhost"
+port = 2525
+EOF
+export PATCHWORK_TOML="$BUILDDIR/patchwork.toml"
+
+PW_TOKEN="test-pwforge-token"
+
+if [ ! -f "$PW_DB" ]; then
+	echo "initializing patchwork database..."
+	"$PW" db sync
+
+	echo "creating admin user..."
+	"$PW" admin user create \
+		-u admin -e admin@pwforge.test --admin \
+		< <(sleep 0.1; echo admin; sleep 0.1; echo admin)
+
+	echo "creating pwforge bot user..."
+	"$PW" admin user create \
+		-u pwforge -e bridge@pwforge.test \
+		< <(sleep 0.1; echo pwforge; sleep 0.1; echo pwforge)
+
+	echo "creating test project..."
+	"$PW" admin project create \
+		-n "Test Project" \
+		-l test-project \
+		-i test-project.pwforge.test \
+		-e test-project@lists.pwforge.test
+
+	echo "creating API token for pwforge..."
+	sqlite3 "$PW_DB" \
+		"INSERT INTO auth_token (key, created, user_id) \
+		 VALUES ('$PW_TOKEN', datetime('now'), \
+		 (SELECT id FROM auth_user WHERE username = 'pwforge'));"
+
+	echo "creating patchwork webhook..."
+	"$PW" admin webhook create \
+		--project test-project \
+		--user pwforge \
+		--url http://localhost:9090/patchwork
+
+	echo "adding pwforge as maintainer..."
+	"$PW" admin maintainer add test-project pwforge
+fi
 
 # -- pwforge config -----------------------------------------------------------
 
-cat > "$BUILDDIR/config.ini" <<EOF
-listen = :9090
-forge = github
+cat > "$BUILDDIR/pwforge.toml" <<EOF
+listen = ":9090"
+forge = "github"
 
 [patchwork]
-url = http://localhost:8888
-token = test-pwforge-token
-project = test-project
+url = "http://localhost:8888"
+token = "$PW_TOKEN"
+project = "test-project"
 
 [github]
-token = $GH_TOKEN
-webhook-secret = $GH_WEBHOOK_SECRET
+token = "$GH_TOKEN"
+webhook-secret = "$GH_WEBHOOK_SECRET"
 
 [smtp]
-host = localhost
+host = "localhost"
 port = 1587
-encryption = none
-from = Pwforge Bridge <bridge@pwforge.test>
+encryption = "none"
+from = "Pwforge Bridge <bridge@pwforge.test>"
 
 [git]
-mirror-path = $BUILDDIR/mirror
-subject-prefix = PATCH test
+mirror-path = "$BUILDDIR/mirror"
+subject-prefix = "PATCH test"
 
-[project "test-project"]
-owner = ${GH_UPSTREAM_OWNER:-$GH_USER}
-repo = ${GH_UPSTREAM_REPO:-$GITHUB_REPO}
-$([ -n "$GH_UPSTREAM_OWNER" ] && echo "fork-owner = $GH_USER")
-$([ -n "$GH_UPSTREAM_REPO" ] && echo "fork-repo = $GITHUB_REPO")
+[[project]]
+name = "test-project"
+owner = "${GH_UPSTREAM_OWNER:-$GH_USER}"
+repo = "${GH_UPSTREAM_REPO:-$GITHUB_REPO}"
+$([ -n "$GH_UPSTREAM_OWNER" ] && echo "fork-owner = \"$GH_USER\"")
+$([ -n "$GH_UPSTREAM_REPO" ] && echo "fork-repo = \"$GITHUB_REPO\"")
 EOF
 
 # -- ensure gh-webhook extension ----------------------------------------------
@@ -195,37 +266,36 @@ done
 
 # -- add tmux windows ---------------------------------------------------------
 
-# window 1: patchwork container
-tmux new-window -d -n patchwork \
-	"podman rm -f pwforge-patchwork 2>/dev/null; \
-	 podman run --rm -it \
-		--name pwforge-patchwork \
-		--network=host \
-		-v $BUILDDIR/patchwork-db:/data:Z \
-		localhost/pwforge-patchwork; \
-	 read -rp 'patchwork exited, press enter to close'"
+# window 1: patchwork http server
+tmux new-window -d -n patchwork-http \
+	"PATCHWORK_TOML=$BUILDDIR/patchwork.toml $PW http; \
+	 read -rp 'patchwork-http exited, press enter to close'"
+
+# window 2: patchwork ingress (SMTP)
+tmux new-window -d -n patchwork-ingress \
+	"PATCHWORK_TOML=$BUILDDIR/patchwork.toml $PW ingress -l test-project.pwforge.test; \
+	 read -rp 'patchwork-ingress exited, press enter to close'"
 
 # wait for patchwork
 echo "waiting for patchwork..."
 for _ in $(seq 1 30); do
-	if curl -fIL http://localhost:8888/api/1.5/; then
+	if curl -fsL http://localhost:8888/api/1.4 >/dev/null 2>&1; then
 		break
 	fi
 	sleep 1
 done
 
-# window 2: postfix container
+# window 3: postfix container
 tmux new-window -d -n postfix \
 	"podman rm -f pwforge-postfix 2>/dev/null; \
 	 podman run --rm -it \
 		--name pwforge-postfix \
 		--network=host \
-		-v $BUILDDIR/patchwork-db:/data:Z \
 		-v $BUILDDIR/maildir:/root/Maildir:Z \
-		localhost/pwforge-patchwork postfix -v start-fg; \
+		localhost/pwforge-postfix; \
 	 read -rp 'postfix exited, press enter to close'"
 
-cat >$BUILDDIR/watch_pwforge.sh <<EOF
+cat >"$BUILDDIR/watch_pwforge.sh" <<EOF
 #!/bin/sh
 
 set -x
@@ -233,7 +303,7 @@ set -x
 trap 'kill \$(jobs -p) 2>/dev/null' EXIT
 
 while true; do
-	$ROOT_DIR/pwforge -config $BUILDDIR/config.ini &
+	PWFORGE_TOML=$BUILDDIR/pwforge.toml $ROOT_DIR/pwforge &
 	pid=\$!
 	inotifywait -e attrib $ROOT_DIR/pwforge
 	kill \$pid
@@ -241,10 +311,10 @@ while true; do
 	sleep 1
 done
 EOF
-chmod 755 $BUILDDIR/watch_pwforge.sh
+chmod 755 "$BUILDDIR/watch_pwforge.sh"
 
 # window 3: pwforge (auto-restart on binary change)
-tmux new-window -d -n pwforge $BUILDDIR/watch_pwforge.sh
+tmux new-window -d -n pwforge "$BUILDDIR/watch_pwforge.sh"
 
 # window 4: webhook forwarding
 tmux new-window -d -n webhooks \
@@ -269,12 +339,10 @@ echo " pwforge testbed ready"
 echo "============================================"
 echo
 echo "  patchwork:       http://localhost:8888"
-echo "  api:             http://localhost:8888/api/1.5/"
-echo "  admin:           admin / admin"
-echo "  pwforge token:   test-pwforge-token"
+echo "  api:             http://localhost:8888/api/1.4/"
 echo "  smtp:            localhost:1587"
 echo "  list address:    test-project@lists.pwforge.test"
-echo "  github repo:     https://github.com/$GH_FULL_REPO (private)"
+echo "  github repo:     https://github.com/$GH_FULL_REPO"
 echo "  pwforge:         http://localhost:9090"
 echo "  build dir:       $BUILDDIR"
 echo
