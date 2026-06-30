@@ -12,9 +12,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/getpatchwork/pwforge/pkg/config"
-
 	toml "github.com/pelletier/go-toml"
+
+	"github.com/getpatchwork/pwforge/pkg/config"
 )
 
 func SetupHandler(conf *config.Config) http.Handler {

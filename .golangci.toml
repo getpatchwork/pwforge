@@ -13,10 +13,25 @@ enable = [
 	"govet", # enable explicitly to tune printf checks
 ]
 
+[linters.settings.errcheck]
+exclude-functions = [
+	"(*log.Logger).Output",
+]
+
 [linters.settings.nolintlint]
 allow-unused = false # don't allow nolint if not required
 require-explanation = true # require an explanation when disabling a linter
 requre-specific = true # linter exceptions must specify the linter
+
+[linters.settings.govet.settings.printf]
+funcs = [
+	"github.com/getpatchwork/pwforge/pkg/log.Debugf",
+	"github.com/getpatchwork/pwforge/pkg/log.Infof",
+	"github.com/getpatchwork/pwforge/pkg/log.Noticef",
+	"github.com/getpatchwork/pwforge/pkg/log.Warnf",
+	"github.com/getpatchwork/pwforge/pkg/log.Errorf",
+	"github.com/getpatchwork/pwforge/pkg/log.Fatalf",
+]
 
 [linters.exclusions]
 generated = "lax"
@@ -25,8 +40,6 @@ presets = [
 	"common-false-positives",
 	"legacy",
 	"std-error-handling"
-]
-paths = [
 ]
 
 [formatters]

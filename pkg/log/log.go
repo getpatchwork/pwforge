@@ -59,26 +59,26 @@ func logFormat(message string, args ...any) string {
 }
 
 func Debugf(message string, args ...any) {
-	dbg.Output(2, logFormat(message, args...)) //nolint:errcheck // oh well
+	dbg.Output(2, logFormat(message, args...))
 }
 
 func Infof(message string, args ...any) {
-	info.Output(2, logFormat(message, args...)) //nolint:errcheck // oh well
+	info.Output(2, logFormat(message, args...))
 }
 
 func Noticef(message string, args ...any) {
-	notice.Output(2, logFormat(message, args...)) //nolint:errcheck // oh well
+	notice.Output(2, logFormat(message, args...))
 }
 
 func Warnf(message string, args ...any) {
-	warn.Output(2, logFormat(message, args...)) //nolint:errcheck // oh well
+	warn.Output(2, logFormat(message, args...))
 }
 
 func Errorf(message string, args ...any) {
-	err.Output(2, logFormat(message, args...)) //nolint:errcheck // oh well
+	err.Output(2, logFormat(message, args...))
 }
 
 func Fatalf(message string, args ...any) {
-	err.Output(2, logFormat(message, args...)) //nolint:errcheck // oh well
+	err.Output(2, logFormat(message, args...))
 	os.Exit(1)
 }

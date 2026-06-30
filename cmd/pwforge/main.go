@@ -14,11 +14,11 @@ import (
 	"syscall"
 
 	"github.com/alecthomas/kong"
+
 	"github.com/getpatchwork/pwforge/pkg/config"
+	_ "github.com/getpatchwork/pwforge/pkg/github"
 	"github.com/getpatchwork/pwforge/pkg/log"
 	"github.com/getpatchwork/pwforge/pkg/server"
-
-	_ "github.com/getpatchwork/pwforge/pkg/github"
 )
 
 var (

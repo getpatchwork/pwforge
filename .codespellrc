@@ -1,8 +1,6 @@
 # ex: ft=dosini
-# SPDX-License-Identifier: Apache-2.0
-# Copyright (c) 2026 Robin Jarry
 
 [codespell]
 quiet-level = 35
-skip =
-	build/*,
+ignore-regex = ([\w'".-]+\s+)*<[\w+.=~/-]+@[a-z0-9.-]*[a-z0-9]>
+skip = pwforge,build

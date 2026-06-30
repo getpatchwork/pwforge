@@ -15,9 +15,10 @@ import (
 	"os"
 	"strings"
 
+	gh "github.com/google/go-github/v84/github"
+
 	"github.com/getpatchwork/pwforge/pkg/config"
 	"github.com/getpatchwork/pwforge/pkg/models"
-	gh "github.com/google/go-github/v84/github"
 )
 
 type GitHub struct {

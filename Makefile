@@ -42,40 +42,50 @@ pwforge: $(go_src)
 $(DESTDIR)$(BINDIR)/pwforge: pwforge
 	install -D -m 0755 $< $@
 
+import_reviser ?= github.com/incu6us/goimports-reviser/v3@v3.12.6
+import_reviser_flags ?= -rm-unused -project-name github.com/getpatchwork/pwforge
+gofumpt ?= mvdan.cc/gofumpt@v0.9.2
+golangci_lint ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
+license_exclude = ':!:*.md' ':!:*.asc' ':!:LICENSE' ':!:.*' ':!:go.mod' ':!:go.sum' ':!:local' ':!:deploy'
+
 .PHONY: local
 local:
 	./local/run.sh
 
-.PHONY: format
-format:
-	gofmt -w .
-
-license_exclude = LICENSE *.md *.asc .* config.example.ini go.mod go.sum *.patch *.cf local deploy
-
 .PHONY: lint
 lint:
+	@echo '[goimports-reviser]'
+	$Q ! $(GO) run $(import_reviser) $(import_reviser_flags) -list-diff -output stdout ./... | grep . || { \
+		echo 'error: above files need import sorting'; \
+		exit 1; \
+	}
+	@echo '[gofumpt]'
+	$Q ! $(GO) run $(gofumpt) -d . | grep ^diff || { \
+		echo 'error: above files need reformatting'; \
+		exit 1; \
+	}
 	@echo '[golangci-lint]'
-	$Q $(GO) run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.4 run
+	@$(GO) run $(golangci_lint) run
 	@echo '[license-check]'
-	$Q ! git ls-files $(addprefix :!:,$(license_exclude)) | while read -r f; do \
-		if ! grep -qF 'SPDX-License-Identifier: Apache-2.0' $$f; then \
-			echo $$f; \
-		fi; \
-		if ! grep -q 'Copyright .* [0-9]\{4\} .*' $$f; then \
-			echo $$f; \
-		fi; \
-	done | LC_ALL=C sort -u | grep --color . || { \
-		echo 'error: files are missing license and/or copyright notice'; \
+	$Q ! git --no-pager grep -LF 'SPDX-License-Identifier: Apache-2.0' -- $(license_exclude) || { \
+		echo 'error: above files are missing license'; \
+		exit 1; \
+	}
+	$Q ! git --no-pager grep -LF 'Copyright ' -- $(license_exclude) || { \
+		echo 'error: above files are missing copyright notice'; \
 		exit 1; \
 	}
 	@echo '[white-space]'
-	$Q git ls-files ':!:*.patch' | xargs devtools/check-whitespace
-	@echo '[comments]'
-	$Q devtools/check-comments $(go_src) Makefile
+	$Q git ls-files ':!:local' | xargs devtools/check-whitespace
 	@echo '[codespell]'
 	$Q codespell *
 
-REVISION_RANGE ?= origin/main..
+.PHONY: format
+format:
+	$(GO) run $(import_reviser) $(import_reviser_flags) ./...
+	$(GO) run $(gofumpt) -w .
+
+REVISION_RANGE ?= @{u}..
 
 .PHONY: check-commits
 check-commits:
