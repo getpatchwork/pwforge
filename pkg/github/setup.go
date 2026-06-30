@@ -14,7 +14,7 @@ import (
 
 	"github.com/getpatchwork/pwforge/pkg/config"
 
-	"gopkg.in/ini.v1"
+	toml "github.com/pelletier/go-toml"
 )
 
 func SetupHandler(conf *config.Config) http.Handler {
@@ -151,18 +151,25 @@ func writeCredentials(conf *config.Config, appID int64, pem, webhookSecret strin
 		return fmt.Errorf("write PEM: %w", err)
 	}
 
-	f, err := ini.Load(conf.Path)
+	tree, err := toml.LoadFile(conf.Path)
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	sec := f.Section("github")
-	sec.Key("app-id").SetValue(fmt.Sprintf("%d", appID))
-	sec.Key("private-key-file").SetValue(pemPath)
-	sec.Key("webhook-secret").SetValue(webhookSecret)
-	sec.DeleteKey("token")
+	tree.Set("github.app-id", appID)
+	tree.Set("github.private-key-file", pemPath)
+	tree.Set("github.webhook-secret", webhookSecret)
+	if gh := tree.Get("github"); gh != nil {
+		if t, ok := gh.(*toml.Tree); ok {
+			_ = t.Delete("token")
+		}
+	}
 
-	if err := f.SaveTo(conf.Path); err != nil {
+	data, err := tree.Marshal()
+	if err != nil {
+		return fmt.Errorf("marshal config: %w", err)
+	}
+	if err := os.WriteFile(conf.Path, data, 0o644); err != nil {
 		return fmt.Errorf("save config: %w", err)
 	}
 

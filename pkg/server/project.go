@@ -48,16 +48,16 @@ func (s *Server) refreshProjects() error {
 			continue
 		}
 
-		projConf := s.conf.Projects[pwp.LinkName]
+		projConf := s.conf.FindProject(pwp.LinkName)
+		if projConf == nil {
+			projConf = &config.ProjectConfig{}
+		}
 
 		owner, repo, ok := s.resolveRepo(pwp, projConf)
 		if !ok {
 			continue
 		}
 
-		if projConf == nil {
-			projConf = &config.ProjectConfig{}
-		}
 		if projConf.Owner == "" {
 			projConf.Owner = owner
 		}
