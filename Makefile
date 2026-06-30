@@ -46,7 +46,7 @@ import_reviser ?= github.com/incu6us/goimports-reviser/v3@v3.12.6
 import_reviser_flags ?= -rm-unused -project-name github.com/getpatchwork/pwforge
 gofumpt ?= mvdan.cc/gofumpt@v0.9.2
 golangci_lint ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
-license_exclude = ':!:*.md' ':!:*.asc' ':!:LICENSE' ':!:.*' ':!:go.mod' ':!:go.sum' ':!:local' ':!:deploy'
+license_exclude = ':!:*.md' ':!:*.asc' ':!:LICENSE' ':!:.*' ':!:go.mod' ':!:go.sum' ':!:local'
 
 .PHONY: local
 local:
