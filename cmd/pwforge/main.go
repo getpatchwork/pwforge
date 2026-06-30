@@ -35,10 +35,20 @@ func (v VersionFlag) BeforeReset(app *kong.Kong, vars kong.Vars) error {
 	return nil
 }
 
+type PrintCfgFlag bool
+
+func (v PrintCfgFlag) BeforeReset(app *kong.Kong, vars kong.Vars) error {
+	var cfg config.Config
+	app.FatalIfErrorf(config.Generate(&cfg, os.Stdout))
+	app.Exit(0)
+	return nil
+}
+
 type CLI struct {
 	config.Config
 
-	ShowVersion VersionFlag `name:"version" help:"Print pwforge version and exit."`
+	ShowVersion VersionFlag  `name:"version" help:"Print pwforge version and exit."`
+	PrintConfig PrintCfgFlag `name:"print-config" help:"Print default configuration to stdout and exit."`
 }
 
 func main() {
