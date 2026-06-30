@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Robin Jarry
 
-package main
+package server
 
 import (
 	"fmt"
@@ -11,8 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rjarry/pwforge/config"
-	"github.com/rjarry/pwforge/models"
+	"github.com/rjarry/pwforge/pkg/config"
+	"github.com/rjarry/pwforge/pkg/log"
+	"github.com/rjarry/pwforge/pkg/models"
 )
 
 type GitMirror struct {
@@ -102,7 +103,7 @@ func (m *GitMirror) EnsureMirror() error {
 		tmpCred.Close()
 		defer os.Remove(tmpCred.Name())
 
-		Infof("git: cloning mirror to %s", m.conf.MirrorPath)
+		log.Infof("git: cloning mirror to %s", m.conf.MirrorPath)
 		if err := os.MkdirAll(filepath.Dir(m.conf.MirrorPath), 0o755); err != nil {
 			return err
 		}
@@ -163,7 +164,7 @@ func (m *GitMirror) EnsureMirror() error {
 }
 
 func (m *GitMirror) Fetch() error {
-	Infof("git: fetching mirror %s", m.conf.MirrorPath)
+	log.Infof("git: fetching mirror %s", m.conf.MirrorPath)
 	return m.withCredentials(func() error {
 		return m.git("-C", m.conf.MirrorPath, "fetch", "--all", "--prune")
 	})
@@ -216,7 +217,7 @@ func (m *GitMirror) SendPatches(
 func (m *GitMirror) SendEmail(
 	from, subject, body, inReplyTo string, extraHeaders ...string,
 ) error {
-	Infof("sending email: %s -> %s (in-reply-to: %s): %s",
+	log.Infof("sending email: %s -> %s (in-reply-to: %s): %s",
 		from, m.smtp.To, inReplyTo, subject)
 
 	tmpFile, err := os.CreateTemp("", "pwforge-email-*.eml")
@@ -281,7 +282,7 @@ func (m *GitMirror) DelWorktree(workdir string) error {
 
 func (m *GitMirror) ApplyMbox(workdir string, mbox []byte) error {
 	mboxPath := filepath.Join(workdir, "series.mbox")
-	Infof("git: writing mbox (%d bytes) to %s", len(mbox), mboxPath)
+	log.Infof("git: writing mbox (%d bytes) to %s", len(mbox), mboxPath)
 	if err := os.WriteFile(mboxPath, mbox, 0o644); err != nil {
 		return fmt.Errorf("write mbox: %w", err)
 	}
@@ -296,7 +297,7 @@ func (m *GitMirror) Push(workdir, branch string) error {
 }
 
 func (m *GitMirror) gitCmd(args ...string) *exec.Cmd {
-	Debugf("+ git %s", strings.Join(args, " "))
+	log.Debugf("+ git %s", strings.Join(args, " "))
 	cmd := exec.Command("git", args...)
 	cmd.Env = append(os.Environ(),
 		"GIT_CONFIG_GLOBAL=/dev/null",
@@ -313,8 +314,8 @@ func (m *GitMirror) gitQuiet(args ...string) error {
 		"GIT_CONFIG_SYSTEM=/dev/null",
 		"GIT_TERMINAL_PROMPT=0",
 	)
-	cmd.Stdout = Stdout
-	cmd.Stderr = Stderr
+	cmd.Stdout = log.Stdout
+	cmd.Stderr = log.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("git config: %w", err)
 	}
@@ -323,8 +324,8 @@ func (m *GitMirror) gitQuiet(args ...string) error {
 
 func (m *GitMirror) git(args ...string) error {
 	cmd := m.gitCmd(args...)
-	cmd.Stdout = Stdout
-	cmd.Stderr = Stderr
+	cmd.Stdout = log.Stdout
+	cmd.Stderr = log.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%s: %w", strings.Join(cmd.Args, " "), err)
 	}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Robin Jarry
 
-package main
+package server
 
 import (
 	"fmt"
@@ -9,8 +9,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/rjarry/pwforge/models"
-	"github.com/rjarry/pwforge/patchwork"
+	"github.com/rjarry/pwforge/pkg/log"
+	"github.com/rjarry/pwforge/pkg/models"
+	"github.com/rjarry/pwforge/pkg/patchwork"
 )
 
 type ForgeToML struct {
@@ -32,7 +33,7 @@ func (g *ForgeToML) HandleIssueComment(
 	event *models.ForgeEvent, series *patchwork.Series,
 ) error {
 	if series.CoverLetter == nil {
-		Infof("series %d has no cover letter, using first patch", series.ID)
+		log.Infof("series %d has no cover letter, using first patch", series.ID)
 	}
 
 	replyTo := g.replyToMsgID(series, "")
@@ -91,7 +92,7 @@ func (g *ForgeToML) HandleCheckPending(
 		if err := g.pw.CreateCheck(
 			ps.ID, "pending", event.CheckName, event.CheckURL, "",
 		); err != nil {
-			Errorf("failed to create pending check on patch %d: %v",
+			log.Errorf("failed to create pending check on patch %d: %v",
 				ps.ID, err)
 		}
 	}
@@ -108,7 +109,7 @@ func (g *ForgeToML) HandleCheckEvent(
 			if err := g.pw.CreateCheck(
 				ps.ID, state, run.Name, run.URL, run.Desc,
 			); err != nil {
-				Errorf("failed to create check %q on patch %d: %v",
+				log.Errorf("failed to create check %q on patch %d: %v",
 					run.Name, ps.ID, err)
 			}
 		}

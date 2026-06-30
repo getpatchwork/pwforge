@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Robin Jarry
 
-package main
+package server
 
 import (
 	"fmt"
 	"path/filepath"
 	"time"
 
-	"github.com/rjarry/pwforge/config"
-	"github.com/rjarry/pwforge/models"
-	"github.com/rjarry/pwforge/patchwork"
+	"github.com/rjarry/pwforge/pkg/config"
+	"github.com/rjarry/pwforge/pkg/log"
+	"github.com/rjarry/pwforge/pkg/models"
+	"github.com/rjarry/pwforge/pkg/patchwork"
 )
 
 type projectState struct {
@@ -76,13 +77,13 @@ func (s *Server) refreshProjects() error {
 
 		p, err := s.initProject(pwp, projConf)
 		if err != nil {
-			Errorf("project %q: init failed: %v", pwp.LinkName, err)
+			log.Errorf("project %q: init failed: %v", pwp.LinkName, err)
 			continue
 		}
 
 		projects[pwp.LinkName] = p
 		forgeIndex[p.forge.RepoKey()] = p
-		Infof("project %q: %s (list: %s)",
+		log.Infof("project %q: %s (list: %s)",
 			pwp.LinkName, p.forge.RepoKey(), pwp.ListEmail)
 	}
 
@@ -92,7 +93,7 @@ func (s *Server) refreshProjects() error {
 	s.lastRefresh = time.Now()
 	s.mu.Unlock()
 
-	Infof("discovered %d project(s)", len(projects))
+	log.Infof("discovered %d project(s)", len(projects))
 	return nil
 }
 

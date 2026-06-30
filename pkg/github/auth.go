@@ -8,9 +8,8 @@ import (
 	"fmt"
 	"net/http"
 
-	gh "github.com/google/go-github/v84/github"
-
 	"github.com/bradleyfalzon/ghinstallation/v2"
+	gh "github.com/google/go-github/v84/github"
 )
 
 type TokenSource struct {

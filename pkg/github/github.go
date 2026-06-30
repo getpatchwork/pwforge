@@ -16,9 +16,8 @@ import (
 	"strings"
 
 	gh "github.com/google/go-github/v84/github"
-
-	"github.com/rjarry/pwforge/config"
-	"github.com/rjarry/pwforge/models"
+	"github.com/rjarry/pwforge/pkg/config"
+	"github.com/rjarry/pwforge/pkg/models"
 )
 
 type GitHub struct {

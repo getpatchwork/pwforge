@@ -12,9 +12,11 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/rjarry/pwforge/config"
+	"github.com/rjarry/pwforge/pkg/config"
+	"github.com/rjarry/pwforge/pkg/log"
+	"github.com/rjarry/pwforge/pkg/server"
 
-	_ "github.com/rjarry/pwforge/github"
+	_ "github.com/rjarry/pwforge/pkg/github"
 )
 
 func main() {
@@ -24,35 +26,35 @@ func main() {
 	flag.BoolVar(&syslog, "syslog", false, "log to syslog")
 	flag.Parse()
 
-	LogInit(syslog)
+	log.LogInit(syslog)
 
 	conf, err := config.LoadConfig(configPath)
 	if err != nil {
-		Fatalf("config: %v", err)
+		log.Fatalf("config: %v", err)
 	}
 
-	err = CheckGitCommands(&conf.SMTP)
+	err = server.CheckGitCommands(&conf.SMTP)
 	if err != nil {
-		Fatalf("%v", err)
+		log.Fatalf("%v", err)
 	}
 
 	// Subscribe to signals for graceful shutdown.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 
-	sock, srv, err := NewServer(conf)
+	sock, srv, err := server.NewServer(conf)
 	if err != nil {
-		Fatalf("listen: %s", err)
+		log.Fatalf("listen: %s", err)
 	}
 
 	go func() {
-		Infof("listening for webhooks on http://%s", conf.Listen)
+		log.Infof("listening for webhooks on http://%s", conf.Listen)
 		err = srv.Serve(sock)
 		// dummy signal here in case Serve() failed prematurely
 		sig <- syscall.SIGCHLD
 	}()
 
-	Infof("received signal %v: shutting down...", <-sig)
+	log.Infof("received signal %v: shutting down...", <-sig)
 
 	e := srv.Shutdown(context.Background())
 	srv.StopQueues()
@@ -61,6 +63,6 @@ func main() {
 		err = e
 	}
 	if err != nil {
-		Fatalf("server: %v", err)
+		log.Fatalf("server: %v", err)
 	}
 }

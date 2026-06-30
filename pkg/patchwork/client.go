@@ -8,10 +8,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/rjarry/pwforge/pkg/log"
 )
 
 type Client struct {
@@ -207,7 +208,7 @@ func (c *Client) GetSeriesMbox(id int) ([]byte, error) {
 		if len(data) > 0 {
 			break
 		}
-		log.Printf("mbox %d: empty response (content-length=%d, status=%d), retrying (%d/5)",
+		log.Warnf("mbox %d: empty response (content-length=%d, status=%d), retrying (%d/5)",
 			id, resp.ContentLength, resp.StatusCode, attempt+1)
 		time.Sleep(time.Duration(attempt+1) * 500 * time.Millisecond)
 	}

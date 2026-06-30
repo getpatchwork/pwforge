@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Robin Jarry <robin@jarry.cc>
 
-package main
+package server
 
 import (
 	"fmt"
@@ -12,9 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rjarry/pwforge/config"
-	"github.com/rjarry/pwforge/models"
-	"github.com/rjarry/pwforge/patchwork"
+	"github.com/rjarry/pwforge/pkg/config"
+	"github.com/rjarry/pwforge/pkg/log"
+	"github.com/rjarry/pwforge/pkg/models"
+	"github.com/rjarry/pwforge/pkg/patchwork"
 )
 
 type Server struct {
@@ -94,7 +95,7 @@ func (s *Server) handlePatchwork(w http.ResponseWriter, r *http.Request) {
 
 	event, err := patchwork.ParseWebhookEvent(body)
 	if err != nil {
-		Errorf("patchwork webhook: %v", err)
+		log.Errorf("patchwork webhook: %v", err)
 		http.Error(w, "parse event", http.StatusBadRequest)
 		return
 	}
@@ -107,9 +108,9 @@ func (s *Server) handlePatchwork(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handlePatchworkEvents() {
 	defer s.wg.Done()
 	for event := range s.pwEvents {
-		Infof("patchwork event: %s #%d", event.Category, event.ID)
+		log.Infof("patchwork event: %s #%d", event.Category, event.ID)
 		if err := s.handlePatchworkEvent(event); err != nil {
-			Errorf("patchwork event: %s #%d: %v", event.Category, event.ID, err)
+			log.Errorf("patchwork event: %s #%d: %v", event.Category, event.ID, err)
 		}
 	}
 }
@@ -162,11 +163,11 @@ func (s *Server) linkForgeOriginatedSeries(seriesID int, p *projectState) bool {
 		return false
 	}
 
-	Infof("series %d originated from forge PR %s, linking", seriesID, prRef)
+	log.Infof("series %d originated from forge PR %s, linking", seriesID, prRef)
 
 	prNumber, err := ParsePRNumber(prRef)
 	if err != nil {
-		Errorf("invalid PR ref in header: %v", err)
+		log.Errorf("invalid PR ref in header: %v", err)
 		return false
 	}
 
@@ -177,7 +178,7 @@ func (s *Server) linkForgeOriginatedSeries(seriesID int, p *projectState) bool {
 		metadata[p.forge.MetaKeyBranch()] = branch
 	}
 	if err := s.pw.UpdateSeriesMetadata(seriesID, metadata); err != nil {
-		Errorf("failed to link series %d to PR: %v", seriesID, err)
+		log.Errorf("failed to link series %d to PR: %v", seriesID, err)
 	}
 
 	_ = prNumber
@@ -193,7 +194,7 @@ func (s *Server) handleForge(w http.ResponseWriter, r *http.Request) {
 
 	event, err := s.parser(body, r.Header)
 	if err != nil {
-		Errorf("forge webhook: %v", err)
+		log.Errorf("forge webhook: %v", err)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -210,9 +211,9 @@ func (s *Server) handleForgeEvents() {
 	for event := range s.forgeEvents {
 		msg := fmt.Sprintf("%s %s#%d", event.Type,
 			event.RepoKey, event.PRNumber)
-		Infof("forge event: %s", msg)
+		log.Infof("forge event: %s", msg)
 		if err := s.handleForgeEvent(event); err != nil {
-			Errorf("forge event: %s: %s", msg, err)
+			log.Errorf("forge event: %s: %s", msg, err)
 		}
 	}
 }
@@ -230,7 +231,7 @@ func (s *Server) handleForgeEvent(event *models.ForgeEvent) error {
 			return nil
 		}
 		if strings.HasPrefix(event.PRHeadBranch, s.conf.Git.BranchPrefix+"/") {
-			Infof("ignoring PR #%d from pwforge branch %s",
+			log.Infof("ignoring PR #%d from pwforge branch %s",
 				event.PRNumber, event.PRHeadBranch)
 			return nil
 		}
@@ -239,7 +240,7 @@ func (s *Server) handleForgeEvent(event *models.ForgeEvent) error {
 
 	series := s.findSeriesByPR(event.PRNumber, p)
 	if series == nil {
-		Warnf("no patchwork series found for PR #%d", event.PRNumber)
+		log.Warnf("no patchwork series found for PR #%d", event.PRNumber)
 		return nil
 	}
 

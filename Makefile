@@ -25,7 +25,7 @@ install: $(DESTDIR)$(BINDIR)/pwforge
 go_src = $(shell git ls-files '*.go') go.mod go.sum
 
 pwforge: $(go_src)
-	$(GO) build -trimpath -o $@
+	$(GO) build -trimpath -o $@ ./cmd/pwforge
 
 $(DESTDIR)$(BINDIR)/pwforge: pwforge
 	install -D -m 0755 $< $@
