@@ -1,4 +1,4 @@
-compatibility_level = 3.6
+compatibility_level = 3.11
 myhostname = pwforge.test
 mydomain = pwforge.test
 myorigin = $mydomain
@@ -9,7 +9,7 @@ mynetworks = 0.0.0.0/0, [::]/0
 home_mailbox = Maildir/INBOX/
 maillog_file = /dev/stdout
 header_checks = regexp:/etc/postfix/header_checks
-transport_maps = hash:/etc/postfix/transport
+transport_maps = lmdb:/etc/postfix/transport
 always_bcc = root@pwforge.test
 local_recipient_maps =
 fallback_transport = discard:
